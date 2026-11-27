@@ -1,31 +1,42 @@
+<p align="center">
+  <img src="assets/hyprsync.png" alt="Hyprsync" width="320">
+</p>
+
 # Hyprsync
 
-> El `Win + P` de Hyprland: **duplica** tu pantalla para una exposición y **vuelve** a tu disposición normal de workspaces por monitor cuando termines. Igual en **Omarchy/Arch** que en **Fedora**.
+[![CI](https://github.com/Ricardo-Castro-Gastelum/Hyprsync/actions/workflows/ci.yml/badge.svg)](https://github.com/Ricardo-Castro-Gastelum/Hyprsync/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/badge/version-0.1.0-blue)](https://github.com/Ricardo-Castro-Gastelum/Hyprsync/releases)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Hyprland](https://img.shields.io/badge/Hyprland-0.56%2B-purple)](https://hypr.land/)
 
-Hyprland trata cada monitor como un workspace independiente (justo lo que quieres en el día a día). Pero al conectar un proyector para una presentación, a veces necesitas que **todo se vea en las dos pantallas**. Hyprsync hace eso con un comando o un popup anclado a la barra, sin editar tu `hyprland.conf` y sin reiniciar el compositor.
+English · [Español](README.es.md)
 
-## Lo que promete
+> Hyprland's `Win + P`: **duplicate** your screen for a presentation and **go back** to your normal per-monitor workspace layout when you're done. Works the same on **Omarchy/Arch** and **Fedora**.
 
-- ✅ Tu config diaria **no se toca**: nada cambia hasta que tú ejecutas Hyprsync.
-- ✅ Cada cambio guarda un **snapshot exacto** (monitores, posiciones, escala, workspaces y foco) en `~/.local/state/hyprsync/journal.json`.
-- ✅ `hyprsync undo` deshace el último cambio; `hyprsync undo --all` vuelve al estado original.
-- ✅ `./deshaz-todo.sh` restaura la pantalla y desinstala todo lo que este proyecto puso en tu sistema.
+Hyprland treats every monitor as an independent workspace—exactly what you want day to day. But when you plug in a projector, sometimes you need **everything on both screens**. Hyprsync does that with one command or a small popup anchored below your bar, without editing `hyprland.conf` and without restarting the compositor.
 
-## Instalación
+## Why you can trust it
+
+- ✅ Your daily config is **never touched**: nothing changes until you run Hyprsync.
+- ✅ Every change stores an **exact snapshot** (monitors, positions, scale, workspaces and focus) in `~/.local/state/hyprsync/journal.json`.
+- ✅ `hyprsync undo` reverts the last change; `hyprsync undo --all` returns to the original state.
+- ✅ `./deshaz-todo.sh` ("undo everything") restores the screen and removes everything this project installed.
+
+## Installation
 
 ### Omarchy / Arch
 
 ```bash
-# Desde el repo (sin AUR):
+# From the repo (no AUR needed):
 git clone https://github.com/Ricardo-Castro-Gastelum/Hyprsync.git
 cd Hyprsync
 ./install.sh
 
-# O empaquetado:
-makepkg -si --pkgver 0.1.0 -p packaging/PKGBUILD   # desde un release tarball
+# Or packaged:
+makepkg -si --pkgver 0.1.0 -p packaging/PKGBUILD   # from a release tarball
 ```
 
-Omarchy ya trae un toggle de espejo en su panel de Monitor. Hyprsync lo **detecta y delega** en él para que el panel no se desincronice (backend `omarchy`).
+Omarchy already ships a mirror toggle in its Monitor panel. Hyprsync **detects and delegates** to it so the panel never goes out of sync (`omarchy` backend).
 
 ### Fedora
 
@@ -35,95 +46,94 @@ git clone https://github.com/Ricardo-Castro-Gastelum/Hyprsync.git
 cd Hyprsync
 ./install.sh
 
-# Alternativa RPM (COPR / spec incluido):
+# RPM alternative (COPR / spec included):
 rpmbuild -ba packaging/hyprsync.spec
 ```
 
-### Keybind recomendado
+### Recommended keybind
 
-Añade esto a tu config (Hyprsync **no lo escribe por ti**, así sobrevive a los upgrades de Omarchy):
+Add this to your config (Hyprsync **does not write it for you**, so it survives Omarchy upgrades):
 
-En **Omarchy**, `SUPER+P` ya está usado por "Ventana pseudo" y el plugin `spatial-overview` lo retoma al cargarse, así que pon el rebind en `~/.config/hypr/hyprland.lua`, justo después del bloque `spatial-overview`:
+In **Omarchy**, `SUPER+P` is already used by "Pseudo window" and the `spatial-overview` plugin grabs it again when it loads. Put the rebind in `~/.config/hypr/hyprland.lua`, right after the `spatial-overview` block:
 
 ```lua
-o.rebind("SUPER + P", "Hyprsync: duplicar pantalla", "hyprsync gui")
--- o, sin ventana: o.rebind("SUPER + P", "Hyprsync", "hyprsync toggle")
+o.rebind("SUPER + P", "Hyprsync: duplicate screen", "hyprsync gui")
+-- or, without a window: o.rebind("SUPER + P", "Hyprsync", "hyprsync toggle")
 ```
 
-En una config clásica de Hyprland (Fedora) sería:
+In a classic Hyprland config (Fedora):
 
 ```ini
 bind = $mainMod + P, exec, hyprsync gui
 ```
 
-Después: `hyprctl reload` y `hyprctl configerrors` (debe quedar vacío). **Estas líneas van en el archivo de configuración, no en la terminal.**
+Then run `hyprctl reload` and `hyprctl configerrors` (must be empty). **These lines go in the config file, not the terminal.** Pressing `SUPER+P` again closes the popup.
 
-También puedes poner un botón en waybar:
+You can also add a waybar button:
 
 ```json
 "custom/hyprsync": {
   "format": "󰍹",
-  "tooltip-format": "Hyprsync: duplicar pantalla",
+  "tooltip-format": "Hyprsync: duplicate screen",
   "on-click": "hyprsync gui"
 }
 ```
 
-## Uso
+## Usage
 
-| Comando | Qué hace |
+| Command | What it does |
 | --- | --- |
-| `hyprsync gui` | Popup estilo panel de WiFi/Bluetooth: **Duplicar** / **Extender** / **Deshaz todo**. |
-| `hyprsync toggle` | Alterna directamente entre duplicar y extender (ideal para `SUPER+P`). |
-| `hyprsync mirror` | Fuerza el modo duplicado. |
-| `hyprsync extend` | Vuelve a workspaces por monitor y restaura los tuyos. |
-| `hyprsync status` | Estado actual (`--json` para scripts). |
-| `hyprsync undo` | Deshace el último cambio. |
-| `hyprsync undo --all` | Vuelve al estado exacto anterior a la primera vez que usaste Hyprsync. |
-| `hyprsync doctor` | Comprueba dependencias, monitores y backend. |
-| `hyprsync watch` | Si desconectan el HDMI mientras duplicas, vuelve a extenderse solo. |
-| `hyprsync --dry-run mirror` | Muestra los comandos sin ejecutarlos. |
+| `hyprsync gui` | Panel-style popup (**Duplicate** / **Extend**); press `SUPER+P` again to close it. |
+| `hyprsync toggle` | Switch directly between duplicate and extend (ideal for `SUPER+P`). |
+| `hyprsync mirror` | Force duplicate mode. |
+| `hyprsync extend` | Return to per-monitor workspaces and restore yours. |
+| `hyprsync status` | Current state (`--json` for scripts). |
+| `hyprsync undo` | Undo the last change. |
+| `hyprsync undo --all` | Return to the exact state before you first used Hyprsync. |
+| `hyprsync doctor` | Check dependencies, monitors and backend. |
+| `hyprsync watch` | Automatically extend again if HDMI is unplugged while mirroring. |
+| `hyprsync --dry-run mirror` | Show the commands without running them. |
 
-### Detalles del popup
+### Popup details
 
-Es una ventana `gtk-layer-shell` anclada arriba-derecha, debajo de la barra, con esquinas redondeadas y los colores del tema de Omarchy (`omarchy-theme-color`); en Fedora usa un tema GTK oscuro equivalente. `Esc` la cierra y no roba el foco de tu trabajo. Si tu barra tiene otro alto:
+It's a `gtk-layer-shell` window anchored top-right below the bar, with rounded corners and colors read from the Omarchy theme (`omarchy-theme-color`); on Fedora it uses an equivalent dark GTK theme. The active mode is highlighted with a dark button and an accent-colored border. `Esc` closes it and it never steals focus. If your bar has a different height:
 
 ```bash
 mkdir -p ~/.config/hyprsync
 echo 'bar_margin = 58' > ~/.config/hyprsync/config
 ```
 
-## Cómo funciona (por si te interesa)
+## How it works
 
-1. `hyprctl monitors all -j` + `hyprctl workspaces -j` → snapshot completo.
-2. Modo **duplicar**: `hyprctl keyword monitor HDMI-A-1,...,mirror,eDP-1` (en vivo, sin `reload`).
-3. Modo **extender**: reaplica las reglas guardadas y devuelve cada workspace a su monitor con `moveworkspacetomonitor`.
-4. Todo cambio se escribe en el journal **antes** de aplicarse, con lock y escritura atómica.
+1. `hyprctl monitors all -j` + `hyprctl workspaces -j` → full snapshot.
+2. **Duplicate** mode: `hyprctl keyword monitor HDMI-A-1,...,mirror,eDP-1` (live, no `reload`).
+3. **Extend** mode: re-applies the saved rules and moves every workspace back with `moveworkspacetomonitor`.
+4. Every change is written to the journal **before** it is applied, with locking and atomic writes.
 
-**Backends** (`--backend auto|hyprctl|omarchy`): `auto` usa el CLI de Omarchy si existe y si no usa `hyprctl` puro. Puedes forzar `hyprctl` con `HYPRSYNC_BACKEND=hyprctl` si prefieres cero recargas de config en Omarchy.
+**Backends** (`--backend auto|hyprctl|omarchy`): `auto` uses Omarchy's CLI when available, otherwise plain `hyprctl`. Force `hyprctl` with `HYPRSYNC_BACKEND=hyprctl` if you prefer zero config reloads on Omarchy.
 
-## Deshacerlo todo
+## Undoing everything
 
-- Desde la interfaz: botón **Deshaz todo** del popup.
-- Desde terminal: `hyprsync undo --all`.
-- Para llevar el sistema a como estaba **antes de instalar**:
-
-```bash
-./deshaz-todo.sh            # restaura pantalla + desinstala, conserva el repo
-./deshaz-todo.sh --purge    # además borra la carpeta local
-./deshaz-todo.sh --remote   # además borra el repo de GitHub
-```
-
-Si le dices **"Deshaz todo"** al agente que hizo la instalación, tiene que ejecutar `./deshaz-todo.sh --remote --yes` (pantalla, archivos y repo remoto vueltos a su estado original).
-
-## Desarrollo
+- From the terminal: `hyprsync undo --all`.
+- To return the system to **before installation**:
 
 ```bash
-python3 -m pytest -q       # usa un hyprctl falso: no toca tu sesión
-python3 -m hyprsync doctor # solo lectura
+./deshaz-todo.sh            # restore screen + uninstall, keep the repo
+./deshaz-todo.sh --purge    # also delete the local folder
+./deshaz-todo.sh --remote   # also delete the GitHub repo
 ```
 
-Ver más en [`docs/ARCH-OMARCHY.md`](docs/ARCH-OMARCHY.md), [`docs/FEDORA.md`](docs/FEDORA.md) y [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
+If you tell the agent that installed it **"Deshaz todo"**, it will run `./deshaz-todo.sh --remote --yes` (screen, files and remote repo back to their original state).
 
-## Licencia
+## Development
+
+```bash
+python3 -m pytest -q       # uses a fake hyprctl: never touches your session
+python3 -m hyprsync doctor # read-only
+```
+
+More info in [`docs/ARCH-OMARCHY.md`](docs/ARCH-OMARCHY.md), [`docs/FEDORA.md`](docs/FEDORA.md) and [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
+
+## License
 
 MIT — Ricardo Castro, 2026.

@@ -30,10 +30,14 @@ cp -R hyprsync %{buildroot}%{_libdir}/hyprsync
 find %{buildroot}%{_libdir}/hyprsync -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
 install -Dm644 hyprsync.desktop %{buildroot}%{_datadir}/applications/hyprsync.desktop
 install -Dm644 LICENSE %{buildroot}%{_datadir}/licenses/%{name}/LICENSE
+install -Dm644 README.es.md %{buildroot}%{_datadir}/doc/%{name}/README.es.md
+install -Dm644 assets/hyprsync.png %{buildroot}%{_datadir}/doc/%{name}/hyprsync.png
 
 %files
 %license LICENSE
 %doc README.md
+%{_datadir}/doc/%{name}/README.es.md
+%{_datadir}/doc/%{name}/hyprsync.png
 %{_bindir}/hyprsync
 %{_libdir}/hyprsync
 %{_datadir}/applications/hyprsync.desktop
