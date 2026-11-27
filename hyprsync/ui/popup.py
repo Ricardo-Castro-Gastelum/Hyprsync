@@ -136,7 +136,7 @@ def show(hyprsync: Hyprsync) -> None:
         border: 1px solid {accent};
     }}
     .hyprsync-fill .hyprsync-title,
-    .hyprsync-fill .hyprsync-sub {{ color: {background}; opacity: 0.92; }}
+    .hyprsync-fill .hyprsync-sub {{ color: #FFFFFF; opacity: 0.95; }}
     .hyprsync-current {{
         background-color: {current_bg};
         border: 2px solid {accent};
@@ -176,10 +176,7 @@ def show(hyprsync: Hyprsync) -> None:
     title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
     title = Gtk.Label(label="Hyprsync", xalign=0)
     title.get_style_context().add_class("hyprsync-title")
-    subtitle = Gtk.Label(label="Modo de pantalla · SUPER+P cierra", xalign=0)
-    subtitle.get_style_context().add_class("hyprsync-sub")
     title_box.pack_start(title, False, False, 0)
-    title_box.pack_start(subtitle, False, False, 0)
     header.pack_start(title_box, True, True, 0)
 
     close = Gtk.Button(label="✕")
