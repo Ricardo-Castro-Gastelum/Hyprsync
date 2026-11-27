@@ -43,11 +43,20 @@ rpmbuild -ba packaging/hyprsync.spec
 
 Añade esto a tu config (Hyprsync **no lo escribe por ti**, así sobrevive a los upgrades de Omarchy):
 
-```ini
-bind = $mainMod + P, exec, hyprsync gui       # abre el popup
-# o, si prefieres alternar sin ventana:
-# bind = $mainMod + P, exec, hyprsync toggle
+En **Omarchy**, `SUPER+P` ya está usado por "Ventana pseudo" y el plugin `spatial-overview` lo retoma al cargarse, así que pon el rebind en `~/.config/hypr/hyprland.lua`, justo después del bloque `spatial-overview`:
+
+```lua
+o.rebind("SUPER + P", "Hyprsync: duplicar pantalla", "hyprsync gui")
+-- o, sin ventana: o.rebind("SUPER + P", "Hyprsync", "hyprsync toggle")
 ```
+
+En una config clásica de Hyprland (Fedora) sería:
+
+```ini
+bind = $mainMod + P, exec, hyprsync gui
+```
+
+Después: `hyprctl reload` y `hyprctl configerrors` (debe quedar vacío). **Estas líneas van en el archivo de configuración, no en la terminal.**
 
 También puedes poner un botón en waybar:
 

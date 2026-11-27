@@ -37,6 +37,26 @@ elif command -v hyprsync >/dev/null 2>&1; then
 fi
 
 echo "2/3 Desinstalando archivos…"
+
+# Quitar el rebind que Hyprsync añadió a hyprland.lua (si sigue ahí).
+python3 - <<'PY' >/dev/null 2>&1 || true
+from pathlib import Path
+
+path = Path.home() / ".config/hypr/hyprland.lua"
+if path.exists():
+    text = path.read_text(encoding="utf-8")
+    marker = "-- Hyprsync (SUPER+P)"
+    start = text.find(marker)
+    if start != -1:
+        end = text.find("\n\n-- Centro de notificaciones", start)
+        if end == -1:
+            end = text.find("\n\n", start + len(marker))
+        if end != -1:
+            path.write_text(text[:start] + text[end + 2 :], encoding="utf-8")
+PY
+rm -f "$HOME"/.config/hypr/*.bak.*-hyprsync
+command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
+
 [[ -f $ROOT/install.sh ]] && "$ROOT/install.sh" --uninstall
 
 echo "3/3 Limpieza final…"

@@ -20,19 +20,23 @@ o añade `export HYPRSYNC_BACKEND=hyprctl` a tu `~/.config/hypr/envs.conf` (Omar
 
 ## Keybind con Omarchy
 
- Omarchy regenera `bindings.conf` en algunas actualizaciones. En lugar de editarlo a mano, puedes poner tu snippet en un archivo propio e incluirlo:
+`SUPER + P` ya viene ocupado por "Ventana pseudo" (pseudo tiling). Además, si usas el plugin `spatial-overview`, éste vuelve a tomar la tecla al cargarse, así que el rebind debe ir **después** de su bloque en `~/.config/hypr/hyprland.lua`:
 
-```ini
-# en hyprland.conf
-source = ~/.config/hypr/hyprsync.bindings.conf
+```lua
+-- <<< spatial-overview <<<
+
+o.rebind("SUPER + P", "Hyprsync: duplicar pantalla", "hyprsync gui")
 ```
 
-```ini
-# ~/.config/hypr/hyprsync.bindings.conf
-bind = $mainMod + P, exec, hyprsync gui
+Luego:
+
+```bash
+hyprctl reload
+hyprctl configerrors          # debe quedar vacío
+omarchy menu keybindings --print | grep -i hyprsync
 ```
 
-Hyprsync **nunca** escribe estos archivos por ti.
+Si no usas `spatial-overview`, basta con añadir la misma línea `o.rebind(...)` en `~/.config/hypr/bindings.lua`. Hyprsync **nunca** escribe estos archivos por ti salvo que tú lo pidas explícitamente; `./deshaz-todo.sh` retira la línea y recarga la config.
 
 ## AUR
 
