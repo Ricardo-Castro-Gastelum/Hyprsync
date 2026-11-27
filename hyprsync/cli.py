@@ -98,9 +98,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "undo":
             print(engine.undo(all_entries=args.all))
         elif args.command == "gui":
-            from .ui.popup import show
+            from .ui.popup import toggle
 
-            show(engine)
+            toggle(engine)
         elif args.command == "doctor":
             report = engine.doctor()
             print(

@@ -1,42 +1,54 @@
 """A small panel anchored like Omarchy's WiFi/Bluetooth/notifications popups.
 
 Uses GTK3 + gtk-layer-shell so the same code works on Omarchy/Arch and Fedora.
+``SUPER + P`` calls :func:`toggle`: if the popup is already open, it closes it.
 """
 
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 import threading
+from pathlib import Path
 from typing import Any
 
 from ..core import Hyprsync, notify
 
 
-def _theme_colors() -> tuple[str, str]:
-    accent, background = "#BB9AF7", "#15131C"
+def _color(key: str, fallback: str) -> str:
     try:
-        raw = subprocess.run(
-            ["omarchy-theme-color", "accent"],
+        proc = subprocess.run(
+            ["omarchy-theme-color", key],
             capture_output=True,
             text=True,
             timeout=2,
             check=False,
         )
-        if raw.returncode == 0 and raw.stdout.strip().startswith("#"):
-            accent = raw.stdout.strip()
-        raw_bg = subprocess.run(
-            ["omarchy-theme-color", "background"],
-            capture_output=True,
-            text=True,
-            timeout=2,
-            check=False,
-        )
-        if raw_bg.returncode == 0 and raw_bg.stdout.strip().startswith("#"):
-            background = raw_bg.stdout.strip()
+        value = proc.stdout.strip()
+        if proc.returncode == 0 and value.startswith("#"):
+            return value
     except (OSError, subprocess.TimeoutExpired):
         pass
-    return accent, background
+    return fallback
+
+
+def _theme_colors() -> tuple[str, str, str]:
+    accent = _color("accent", "#BB9AF7")
+    background = _color("background", "#15131C")
+    foreground = _color("foreground", "#ECE3F7")
+    return accent, background, foreground
+
+
+def _darken(hex_color: str, factor: float = 0.55) -> str:
+    value = hex_color.lstrip("#")
+    if len(value) != 6:
+        return "#0D0B12"
+    try:
+        channels = [int(value[i : i + 2], 16) for i in (0, 2, 4)]
+    except ValueError:
+        return "#0D0B12"
+    return "#" + "".join(f"{max(0, min(255, int(c * factor))):02x}" for c in channels)
 
 
 def _config_margin() -> int:
@@ -53,6 +65,42 @@ def _config_margin() -> int:
         return 46
 
 
+def _pid_path() -> Path:
+    state = Path(os.environ.get("HYPRSYNC_STATE_DIR", Path.home() / ".local/state/hyprsync"))
+    return state / "gui.pid"
+
+
+def _running_pid() -> int | None:
+    path = _pid_path()
+    try:
+        pid = int(path.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return None
+    try:
+        cmdline = Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode(
+            "utf-8", "replace"
+        )
+    except OSError:
+        path.unlink(missing_ok=True)
+        return None
+    if "hyprsync" in cmdline and " gui" in f" {cmdline}":
+        return pid
+    path.unlink(missing_ok=True)
+    return None
+
+
+def toggle(hyprsync: Hyprsync) -> None:
+    """Open the popup, or close it if a popup is already running."""
+    pid = _running_pid()
+    if pid is not None:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            _pid_path().unlink(missing_ok=True)
+        return
+    show(hyprsync)
+
+
 def show(hyprsync: Hyprsync) -> None:
     try:
         import gi
@@ -60,25 +108,42 @@ def show(hyprsync: Hyprsync) -> None:
         gi.require_version("Gtk", "3.0")
         gi.require_version("Gdk", "3.0")
         gi.require_version("GtkLayerShell", "0.1")
-        from gi.repository import Gdk, GLib, Gtk, GtkLayerShell
+        from gi.repository import GLib, Gtk, GtkLayerShell
+        from gi.repository import Gdk  # noqa: F401 - required through Gdk 3.0
     except Exception as exc:  # pragma: no cover - host packages required
         raise RuntimeError(
             "Para el popup instala python-gobject y gtk-layer-shell "
             "(Arch: python-gobject gtk-layer-shell / Fedora: python3-gobject gtk-layer-shell)."
         ) from exc
 
-    accent, background = _theme_colors()
+    accent, background, foreground = _theme_colors()
+    current_bg = _darken(background, 0.55)
     css = f"""
     .hyprsync-window {{
         background-color: {background};
-        border: 1px solid shade({background}, 1.35);
+        border: 2px solid {accent};
         border-radius: 18px;
     }}
-    .hyprsync-title {{ font-weight: bold; font-size: 15px; }}
-    .hyprsync-sub {{ opacity: 0.65; font-size: 11px; }}
-    .hyprsync-state {{ font-size: 12px; opacity: 0.85; }}
-    .hyprsync-primary {{ background-color: {accent}; color: {background}; border-radius: 10px; }}
-    .hyprsync-secondary {{ border-radius: 10px; }}
+    .hyprsync-title {{ font-weight: bold; font-size: 15px; color: {foreground}; }}
+    .hyprsync-sub {{ opacity: 0.68; font-size: 11px; color: {foreground}; }}
+    .hyprsync-state {{ font-size: 12px; opacity: 0.88; color: {foreground}; }}
+    .hyprsync-button {{
+        border-radius: 12px;
+        padding: 10px;
+    }}
+    .hyprsync-fill {{
+        background-color: {accent};
+        border: 1px solid {accent};
+    }}
+    .hyprsync-fill .hyprsync-title,
+    .hyprsync-fill .hyprsync-sub {{ color: {background}; opacity: 0.92; }}
+    .hyprsync-current {{
+        background-color: {current_bg};
+        border: 2px solid {accent};
+    }}
+    .hyprsync-current .hyprsync-title {{ color: {accent}; }}
+    .hyprsync-current .hyprsync-sub {{ color: {accent}; opacity: 0.78; }}
+    .hyprsync-button:disabled {{ opacity: 1; }}
     """
 
     win = Gtk.Window(type=Gtk.WindowType.TOPLEVEL)
@@ -111,7 +176,7 @@ def show(hyprsync: Hyprsync) -> None:
     title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
     title = Gtk.Label(label="Hyprsync", xalign=0)
     title.get_style_context().add_class("hyprsync-title")
-    subtitle = Gtk.Label(label="Modo de pantalla", xalign=0)
+    subtitle = Gtk.Label(label="Modo de pantalla · SUPER+P cierra", xalign=0)
     subtitle.get_style_context().add_class("hyprsync-sub")
     title_box.pack_start(title, False, False, 0)
     title_box.pack_start(subtitle, False, False, 0)
@@ -128,9 +193,9 @@ def show(hyprsync: Hyprsync) -> None:
     state.get_style_context().add_class("hyprsync-state")
     box.pack_start(state, False, False, 0)
 
-    def button(label: str, detail: str, css_class: str, action: Any) -> Gtk.Button:
+    def button(label: str, detail: str, action: Any) -> Gtk.Button:
         btn = Gtk.Button()
-        btn.get_style_context().add_class(css_class)
+        btn.get_style_context().add_class("hyprsync-button")
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         inner.set_border_width(9)
         top = Gtk.Label(label=label, xalign=0)
@@ -161,6 +226,15 @@ def show(hyprsync: Hyprsync) -> None:
             state.set_label(f"Workspaces por monitor · {targets}")
         else:
             state.set_label(f"Error: {status.get('error', mode)}")
+
+        def style(btn: Gtk.Button, current: bool) -> None:
+            context = btn.get_style_context()
+            context.remove_class("hyprsync-fill")
+            context.remove_class("hyprsync-current")
+            context.add_class("hyprsync-current" if current else "hyprsync-fill")
+
+        style(mirror_btn, mode == "mirror")
+        style(extend_btn, mode == "extend")
         mirror_btn.set_sensitive(mode == "extend" and bool(external))
         extend_btn.set_sensitive(mode == "mirror")
 
@@ -180,22 +254,15 @@ def show(hyprsync: Hyprsync) -> None:
     mirror_btn = button(
         "Duplicar pantalla",
         "Todo lo que ves, también en el proyector",
-        "hyprsync-primary",
         lambda *_: run_action(hyprsync.mirror),
     )
     extend_btn = button(
         "Extender (normal)",
         "Un workspace por monitor",
-        "hyprsync-secondary",
         lambda *_: run_action(hyprsync.extend),
     )
     box.pack_start(mirror_btn, False, False, 0)
     box.pack_start(extend_btn, False, False, 0)
-
-    undo_btn = Gtk.Button(label="Deshaz todo", halign=Gtk.Align.START)
-    undo_btn.get_style_context().add_class("hyprsync-sub")
-    undo_btn.connect("clicked", lambda *_: run_action(lambda: hyprsync.undo(all_entries=True)))
-    box.pack_start(undo_btn, False, False, 0)
 
     paint_status(refresh_status())
 
@@ -207,5 +274,19 @@ def show(hyprsync: Hyprsync) -> None:
 
     win.connect("key-press-event", on_key)
     win.connect("focus-out-event", lambda *_: GLib.timeout_add(150, win.destroy))
+
+    pid_path = _pid_path()
+    pid_path.parent.mkdir(parents=True, exist_ok=True)
+    pid_path.write_text(str(os.getpid()), encoding="utf-8")
+
+    def on_term(*_args: Any) -> bool:
+        pid_path.unlink(missing_ok=True)
+        Gtk.main_quit()
+        return False
+
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, on_term)
     win.show_all()
-    Gtk.main()
+    try:
+        Gtk.main()
+    finally:
+        pid_path.unlink(missing_ok=True)
