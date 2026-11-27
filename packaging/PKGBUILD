@@ -1,0 +1,25 @@
+# Maintainer: Ricardo Castro <ricardo@users.noreply.github.com>
+pkgname=hyprsync
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Win+P style display mode toggle for Hyprland (mirror/extend with undo)"
+arch=('any')
+url="https://github.com/Ricardo-Castro-Gastelum/Hyprsync"
+license=('MIT')
+depends=('python' 'python-gobject' 'gtk-layer-shell' 'hyprland')
+optdepends=('waybar: optional status button' 'libnotify: desktop notifications')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/Ricardo-Castro-Gastelum/Hyprsync/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  cd "$srcdir/Hyprsync-$pkgver"
+
+  install -Dm755 bin/hyprsync "$pkgdir/usr/bin/hyprsync"
+  rm -rf "$pkgdir/usr/lib/hyprsync"
+  cp -R hyprsync "$pkgdir/usr/lib/hyprsync"
+  find "$pkgdir/usr/lib/hyprsync" -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+
+  install -Dm644 hyprsync.desktop "$pkgdir/usr/share/applications/hyprsync.desktop"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

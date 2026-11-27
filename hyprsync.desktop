@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Hyprsync
+GenericName=Display mode toggle
+Comment=Duplicar o extender la pantalla en Hyprland
+Exec=hyprsync gui
+Icon=video-display
+Type=Application
+Categories=System;Settings;
+StartupNotify=false

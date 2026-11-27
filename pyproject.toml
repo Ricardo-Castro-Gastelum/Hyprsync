@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hyprsync"
+version = "0.1.0"
+description = "Win+P style display modes for Hyprland"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Ricardo Castro" }]
+dependencies = []
+
+[project.scripts]
+hyprsync = "hyprsync.cli:main"
+
+[tool.setuptools]
+packages = ["hyprsync", "hyprsync.backends", "hyprsync.ui"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

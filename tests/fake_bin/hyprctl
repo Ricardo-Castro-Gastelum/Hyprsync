@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Fake hyprctl used by the test suite. Never talks to a real compositor."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+STATE = Path(os.environ["FAKE_HYPRCTL_STATE"])
+args = sys.argv[1:]
+
+
+def load() -> dict:
+    if STATE.exists():
+        return json.loads(STATE.read_text(encoding="utf-8"))
+    return {
+        "monitors": [
+            {
+                "name": "eDP-1",
+                "description": "Laptop",
+                "width": 1920,
+                "height": 1080,
+                "refreshRate": 60,
+                "x": 1920,
+                "y": 0,
+                "scale": 1,
+                "transform": 0,
+                "disabled": False,
+                "mirrorOf": "none",
+                "focused": False,
+                "activeWorkspace": {"id": 6, "name": "6"},
+            },
+            {
+                "name": "HDMI-A-1",
+                "description": "BenQ",
+                "width": 1920,
+                "height": 1080,
+                "refreshRate": 60,
+                "x": 0,
+                "y": 0,
+                "scale": 1,
+                "transform": 0,
+                "disabled": False,
+                "mirrorOf": "none",
+                "focused": True,
+                "activeWorkspace": {"id": 1, "name": "1"},
+            },
+        ],
+        "workspaces": [
+            {"id": 6, "name": "6", "monitor": "eDP-1", "windows": 2},
+            {"id": 1, "name": "1", "monitor": "HDMI-A-1", "windows": 1},
+        ],
+        "focused": "HDMI-A-1",
+    }
+
+
+def save(state: dict) -> None:
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+
+
+state = load()
+
+if not args:
+    sys.exit(0)
+
+if args[0] == "version":
+    print("Hyprland 0.56.2 (fake)")
+elif args[0] == "monitors" and "-j" in args:
+    print(json.dumps(state["monitors"]))
+elif args[0] == "workspaces" and "-j" in args:
+    print(json.dumps(state["workspaces"]))
+elif args[0] == "keyword" and args[1] == "monitor":
+    rule = args[2]
+    parts = rule.split(",")
+    name = parts[0]
+    monitor = next((m for m in state["monitors"] if m["name"] == name), None)
+    if monitor is None:
+        sys.exit(1)
+    if len(parts) > 1 and parts[1] == "disable":
+        monitor["disabled"] = True
+        monitor["mirrorOf"] = "none"
+    else:
+        size = parts[1].split("@")
+        width, height = (int(v) for v in size[0].split("x"))
+        monitor.update(
+            width=width,
+            height=height,
+            refreshRate=float(size[1]) if len(size) > 1 else 60,
+            x=int(parts[2].split("x")[0]),
+            y=int(parts[2].split("x")[1]),
+            scale=float(parts[3]),
+            disabled=False,
+            mirrorOf="none",
+        )
+        if "mirror" in parts:
+            monitor["mirrorOf"] = parts[parts.index("mirror") + 1]
+    save(state)
+elif args[0] == "dispatch" and args[1] == "moveworkspacetomonitor":
+    ws_id = int(args[2])
+    target = args[3]
+    for workspace in state["workspaces"]:
+        if workspace["id"] == ws_id:
+            workspace["monitor"] = target
+    save(state)
+elif args[0] == "dispatch" and args[1] == "focusmonitor":
+    state["focused"] = args[2]
+    for monitor in state["monitors"]:
+        monitor["focused"] = monitor["name"] == args[2]
+    save(state)
+elif args[0] == "dispatch" and args[1] == "workspace":
+    ws_id = int(args[2])
+    target = next((w["monitor"] for w in state["workspaces"] if w["id"] == ws_id), None)
+    if target:
+        state["focused"] = target
+        for monitor in state["monitors"]:
+            monitor["focused"] = monitor["name"] == target
+            if monitor["name"] == target:
+                monitor["activeWorkspace"] = {"id": ws_id, "name": str(ws_id)}
+    save(state)
+else:
+    sys.exit(0)
