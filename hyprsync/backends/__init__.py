@@ -77,7 +77,8 @@ class HyprctlBackend(Backend):
                 ]
             )
             self.execute("keyword", "monitor", rule)
-            self.log(f"Duplicando {source.name} → {target.name} ({source.mode})")
+            prefix = "[simulación] " if self.dry_run else ""
+            self.log(f"{prefix}Duplicando {source.name} → {target.name} ({source.mode})")
 
 
 class OmarchyBackend(Backend):
@@ -108,11 +109,13 @@ class OmarchyBackend(Backend):
     def apply(self, snapshot: LayoutSnapshot) -> None:
         action = "on" if snapshot.mode == "mirror" else "off"
         self._call(action)
-        self.log(f"Omarchy: modo {action} aplicado")
+        prefix = "[simulación] " if self.dry_run else ""
+        self.log(f"{prefix}Omarchy: modo {action} aplicado")
 
     def mirror(self, snapshot: LayoutSnapshot) -> None:
         self._call("on")
-        self.log("Omarchy: duplicado activado")
+        prefix = "[simulación] " if self.dry_run else ""
+        self.log(f"{prefix}Omarchy: duplicado activado")
 
 
 def detect(preference: str = "auto", dry_run: bool = False, log=None) -> Backend:
