@@ -256,6 +256,7 @@ class Hyprsync:
             import gi  # noqa: F401
 
             gi.require_version("Gtk", "3.0")
+            gi.require_version("Gdk", "3.0")
             gi.require_version("GtkLayerShell", "0.1")
             add("popup GTK", True, "Gtk 3.0 + GtkLayerShell 0.1 disponibles")
         except Exception as exc:  # pragma: no cover - depends on host packages

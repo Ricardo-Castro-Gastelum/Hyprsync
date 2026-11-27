@@ -58,6 +58,7 @@ def show(hyprsync: Hyprsync) -> None:
         import gi
 
         gi.require_version("Gtk", "3.0")
+        gi.require_version("Gdk", "3.0")
         gi.require_version("GtkLayerShell", "0.1")
         from gi.repository import Gdk, GLib, Gtk, GtkLayerShell
     except Exception as exc:  # pragma: no cover - host packages required
