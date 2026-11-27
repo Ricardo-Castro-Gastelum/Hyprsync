@@ -133,7 +133,8 @@ class Hyprsync:
         self.backend.mirror(current)
         self._settle()
         self._notify("Hyprsync: pantalla duplicada (SUPER+P para volver).")
-        return "Duplicar aplicado. Tu disposición anterior quedó guardada."
+        prefix = "[simulación] " if self.dry_run else ""
+        return f"{prefix}Duplicar aplicado. Tu disposición anterior quedó guardada."
 
     # ------------------------------------------------------------------ extend
     def extend(self) -> str:
@@ -151,7 +152,8 @@ class Hyprsync:
         self._settle()
         self._restore(baseline)
         self._notify("Hyprsync: disposición normal restaurada.")
-        return "Extender aplicado; monitores y workspaces restaurados."
+        prefix = "[simulación] " if self.dry_run else ""
+        return f"{prefix}Extender aplicado; monitores y workspaces restaurados."
 
     # ------------------------------------------------------------------- undo
     def undo(self, all_entries: bool = False) -> str:
